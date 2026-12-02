@@ -28,6 +28,32 @@ public class GameControlService extends AccessibilityService {
     }
 
     public static boolean isReady() { return instance != null; }
+
+    public static boolean isGameForeground() {
+        GameControlService s = instance;
+        if (s == null) return false;
+        try {
+            // A floating RIOAgent window may be focused while the game remains visible underneath.
+            // Inspect interactive windows instead of trusting only the active root window.
+            java.util.List<android.view.accessibility.AccessibilityWindowInfo> windows = s.getWindows();
+            if (windows != null) {
+                for (android.view.accessibility.AccessibilityWindowInfo window : windows) {
+                    android.view.accessibility.AccessibilityNodeInfo root = window.getRoot();
+                    if (root == null) continue;
+                    CharSequence pkg = root.getPackageName();
+                    boolean game = pkg != null && "com.roleplay.riorise".contentEquals(pkg);
+                    root.recycle();
+                    if (game) return true;
+                }
+            }
+            android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
+            if (root == null) return false;
+            CharSequence pkg = root.getPackageName();
+            boolean game = pkg != null && "com.roleplay.riorise".contentEquals(pkg);
+            root.recycle();
+            return game;
+        } catch (Throwable ignored) { return false; }
+    }
     public static boolean startContinuous(float x,float y) { GameControlService s=instance;if(s==null||s.continuousTouch==null)return false;s.continuousTouch.start(x,y);return true; }
     public static void moveContinuous(float x,float y) { GameControlService s=instance;if(s!=null&&s.continuousTouch!=null)s.continuousTouch.moveTo(x,y); }
     public static void stopContinuous() { GameControlService s=instance;if(s!=null&&s.continuousTouch!=null)s.continuousTouch.stop(); }

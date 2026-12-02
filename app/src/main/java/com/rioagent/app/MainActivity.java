@@ -1,262 +1,495 @@
 package com.rioagent.app;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.ActivityInfo;
-import android.media.projection.MediaProjectionManager;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
-import android.net.Uri;
-import android.provider.Settings;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
+import android.view.MotionEvent;
 import android.widget.Button;
-import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import android.app.Activity;
+
 public class MainActivity extends Activity {
-    private static final int REQUEST_CAPTURE=4102;
-    private static final int BG=0xFF081321,PANEL=0xFF122337,PANEL2=0xFF192F46,CYAN=0xFF32D6E5,WHITE=0xFFF2F7FC,MUTED=0xFF9DB1C5;
-    private TextView statusText,controlText,autoText,recorderStatus;
-    private Button stopRecordingButton;
-    private boolean ignoringStopButtonTouch;
-    private boolean receiverRegistered=false,autoRunning=false,emergencyReceiverRegistered=false,pendingAutoStart=false;
-    private final BroadcastReceiver emergencyReceiver=new BroadcastReceiver(){
-        @Override public void onReceive(Context c,Intent i){ if(OverlayService.ACTION_EMERGENCY_STOP.equals(i.getAction())) stopAutomation("إيقاف طوارئ من اللوحة العائمة"); }
+    private static final String PREFS = "rioagent_farming_v27";
+    private static final String[] CROPS = {"القمح", "الأفوكادو", "البطاطا"};
+    private static final String[][] FIELDS = {{"حقل القمح 1", "حقل القمح 2"}, {"حقل الأفوكادو 1", "حقل الأفوكادو 2"}, {"حقل البطاطا 1", "حقل البطاطا 2"}};
+    private static final String[] STEPS = {
+        "التوجه إلى NPC المزرعة وبدء الدوام", "اختيار نشاط زراعة النباتات",
+        "اختيار الحقل المخصص للمحصول", "أخذ البذور من المخزون المحلي للحقل",
+        "زراعة 5 نقاط من أصل 60 نقطة في الحقل", "ري النباتات بالريّ المعبأ مسبقاً", "تسميد النباتات",
+        "انتظار النضج والتحقق من حالة كل نبتة", "حصاد النباتات المكتملة فقط",
+        "تسليم المحصول إلى مخزن الحقل المحلي", "التحقق من اكتمال الدورة وتسجيل الأجر في معلومات العمل"
     };
 
-    private final BroadcastReceiver captureReceiver=new BroadcastReceiver(){
-        @Override public void onReceive(Context c,Intent i){
-            if(i==null||!CaptureService.ACTION_UPDATE.equals(i.getAction()))return;
-            String status=i.getStringExtra("status"),analysis=i.getStringExtra("analysis");
-            if(statusText!=null)statusText.setText("تحليل الشاشة: "+(status==null?"":status)+(analysis==null||analysis.isEmpty()?"":"\n"+analysis));
+    private SharedPreferences prefs;
+    private LinearLayout stepList;
+    private TextView status, progressText, cropSummary, captureStatus;
+    private Spinner cropSpinner, fieldSpinner;
+    private Button startButton, stopButton, resetButton, autoButton;
+    private ImageView preview;
+    private boolean captureRegistered = false;
+    private int completed = 0;
+    private int calibrationStep = -1;
+    private float calibrationJoyX, calibrationJoyY, calibrationRadius, calibrationInteractX, calibrationInteractY, calibrationPlayerX, calibrationPlayerY;
+    private Bitmap latestPreview;
+
+    private final BroadcastReceiver captureReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (FarmAutomationService.ACTION_STATUS.equals(intent.getAction())) {
+                String message = intent.getStringExtra(FarmAutomationService.EXTRA_MESSAGE);
+                if (message != null && status != null) status.setText(message);
+                return;
+            }
+            if (!CaptureService.ACTION_STATUS.equals(intent.getAction())) return;
+            String state = intent.getStringExtra(CaptureService.EXTRA_STATUS);
+            if (state == null) return;
+            if ("FRAME_ANALYZED".equals(state)) {
+                captureStatus.setText("التقاط الشاشة يعمل — تحليل النصوص نشط");
+            } else if ("FRAME_READY".equals(state)) {
+                byte[] bytes = intent.getByteArrayExtra(CaptureService.EXTRA_FRAME);
+                if (bytes != null && bytes.length > 0) {
+                    Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    if (bitmap != null) {
+                        if (latestPreview != null && !latestPreview.isRecycled()) latestPreview.recycle();
+                        latestPreview = bitmap;
+                        preview.setImageBitmap(bitmap);
+                        captureStatus.setText("التقاط الشاشة يعمل — آخر إطار وصل");
+                    }
+                }
+            } else if ("ARABIC_OCR_READY".equals(state)) {
+                captureStatus.setText("التقاط الشاشة نشط — محرك قراءة العربية جاهز");
+            } else if ("CAPTURE_STARTED".equals(state)) {
+                captureStatus.setText("جلسة التقاط الشاشة نشطة");
+            } else if ("CAPTURE_STOPPED".equals(state)) {
+                captureStatus.setText("التقاط الشاشة متوقف");
+                preview.setImageDrawable(null);
+            } else {
+                captureStatus.setText(state);
+            }
         }
     };
 
-    @Override public void onCreate(Bundle b){
-        super.onCreate(b);setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);buildUi();
-        IntentFilter emergency=new IntentFilter(OverlayService.ACTION_EMERGENCY_STOP);
-        if(Build.VERSION.SDK_INT>=33)registerReceiver(emergencyReceiver,emergency,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(emergencyReceiver,emergency);
-        emergencyReceiverRegistered=true;
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        buildUi();
+        restoreState();
+        restoreAutomationSettings();
+        renderSteps();
+        updateHeader();
     }
-    @Override protected void onStart(){
+
+    @Override protected void onStart() {
         super.onStart();
-        if(!receiverRegistered){
-            IntentFilter f=new IntentFilter(CaptureService.ACTION_UPDATE);
-            if(Build.VERSION.SDK_INT>=33)registerReceiver(captureReceiver,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(captureReceiver,f);
-            receiverRegistered=true;
+        IntentFilter filter = new IntentFilter(CaptureService.ACTION_STATUS);
+        filter.addAction(FarmAutomationService.ACTION_STATUS);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(captureReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(captureReceiver, filter);
         }
+        captureRegistered = true;
     }
-    @Override protected void onStop(){
-        // Do not stop the main-thread automation loop merely because the user switched to the game.
-        if(receiverRegistered){unregisterReceiver(captureReceiver);receiverRegistered=false;}
+
+    @Override protected void onStop() {
+        if (captureRegistered) {
+            try { unregisterReceiver(captureReceiver); } catch (Exception ignored) {}
+            captureRegistered = false;
+        }
         super.onStop();
     }
-    @Override protected void onResume(){super.onResume();if(controlText!=null)updateControlStatus();}
-    @Override protected void onDestroy(){
-        if(isFinishing())stopAutomation("تم إغلاق التطبيق");
-        if(emergencyReceiverRegistered){try{unregisterReceiver(emergencyReceiver);}catch(Exception ignored){}emergencyReceiverRegistered=false;}
+
+    private int dp(float v) {
+        return (int)(v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        c.setBackgroundColor(Color.rgb(29, 36, 47));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.bottomMargin = dp(12);
+        c.setLayoutParams(p);
+        return c;
+    }
+
+    private void buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(18), dp(18), dp(18), dp(24));
+        root.setBackgroundColor(Color.rgb(13, 18, 26));
+        scroll.addView(root);
+
+        root.addView(text("RIO AGENT", 28, Color.WHITE, true));
+        TextView subtitle = text("FARMING ASSISTANT  •  الإصدار 2.9.1", 12,
+                Color.rgb(151, 169, 190), true);
+        LinearLayout.LayoutParams subP = new LinearLayout.LayoutParams(-1, -2);
+        subP.bottomMargin = dp(18);
+        root.addView(subtitle, subP);
+
+        LinearLayout statusCard = card();
+        status = text("المساعد جاهز", 20, Color.rgb(99, 220, 151), true);
+        statusCard.addView(status);
+        statusCard.addView(text("مراقبة الشاشة وقراءة النصوص العربية؛ لا تُنفذ حركة أو تفاعلاً غير معاير.",
+                13, Color.rgb(194, 204, 216), false));
+        progressText = text("", 14, Color.WHITE, true);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+        pp.topMargin = dp(12);
+        statusCard.addView(progressText, pp);
+        root.addView(statusCard);
+
+        LinearLayout captureCard = card();
+        captureCard.addView(text("التقاط الشاشة", 17, Color.WHITE, true));
+        captureStatus = text("لم تبدأ جلسة الالتقاط", 13,
+                Color.rgb(180, 194, 210), false);
+        LinearLayout.LayoutParams cst = new LinearLayout.LayoutParams(-1, -2);
+        cst.topMargin = dp(5);
+        captureCard.addView(captureStatus, cst);
+        preview = new ImageView(this);
+        preview.setBackgroundColor(Color.rgb(8, 12, 18));
+        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, dp(190));
+        ip.topMargin = dp(10);
+        captureCard.addView(preview, ip);
+        LinearLayout captureButtons = new LinearLayout(this);
+        startButton = new Button(this);
+        startButton.setText("بدء مراقبة المزرعة");
+        stopButton = new Button(this);
+        stopButton.setText("إيقاف المراقبة");
+        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(0, dp(52), 1);
+        sbp.rightMargin = dp(5);
+        captureButtons.addView(startButton, sbp);
+        LinearLayout.LayoutParams ebp = new LinearLayout.LayoutParams(0, dp(52), 1);
+        ebp.leftMargin = dp(5);
+        captureButtons.addView(stopButton, ebp);
+        captureCard.addView(captureButtons);
+        Button calibrate = new Button(this);
+        calibrate.setText("معايرة عصا الحركة وزر التفاعل من صورة اللعبة");
+        captureCard.addView(calibrate, new LinearLayout.LayoutParams(-1, dp(50)));
+        calibrate.setOnClickListener(v -> beginCalibration());
+        Button quick = new Button(this);
+        quick.setText("معايرة سريعة (إعدادات Rio Rise الافتراضية)");
+        captureCard.addView(quick, new LinearLayout.LayoutParams(-1, dp(50)));
+        quick.setOnClickListener(v -> quickCalibrate());
+        autoButton = new Button(this);
+        autoButton.setText("تفعيل التنفيذ الآلي بعد المعايرة");
+        captureCard.addView(autoButton, new LinearLayout.LayoutParams(-1, dp(50)));
+        autoButton.setOnClickListener(v -> toggleAutomation());
+        preview.setOnTouchListener((v, event) -> {
+            if (calibrationStep < 0 || event.getAction() != MotionEvent.ACTION_UP) return calibrationStep >= 0;
+            float[] point = mapPreviewTouch(event.getX(), event.getY());
+            if (point == null) {
+                Toast.makeText(this, "المس داخل صورة اللعبة نفسها", Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            acceptCalibrationPoint(point[0], point[1]);
+            return true;
+        });
+        root.addView(captureCard);
+
+        LinearLayout selection = card();
+        selection.addView(text("إعداد المهمة الزراعية", 17, Color.WHITE, true));
+        selection.addView(text("المحصول", 13, Color.rgb(180, 194, 210), true));
+        cropSpinner = new Spinner(this);
+        cropSpinner.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, CROPS));
+        selection.addView(cropSpinner);
+        TextView fieldLabel = text("الحقل", 13, Color.rgb(180, 194, 210), true);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, -2);
+        flp.topMargin = dp(10);
+        selection.addView(fieldLabel, flp);
+        fieldSpinner = new Spinner(this);
+        updateFieldChoices(0);
+        selection.addView(fieldSpinner);
+        cropSummary = text("", 12, Color.rgb(151, 169, 190), false);
+        LinearLayout.LayoutParams csp = new LinearLayout.LayoutParams(-1, -2);
+        csp.topMargin = dp(8);
+        selection.addView(cropSummary, csp);
+        root.addView(selection);
+
+        LinearLayout stepsCard = card();
+        stepsCard.addView(text("خطوات الزراعة", 18, Color.WHITE, true));
+        TextView hint = text("هذه قائمة متابعة يدوية. خدمة المراقبة تقرأ النصوص، لكنها لا تعتبر الخطوة مكتملة إلا بعد ظهور تأكيد من اللعبة.", 12,
+                Color.rgb(151, 169, 190), false);
+        stepsCard.addView(hint);
+        stepList = new LinearLayout(this);
+        stepList.setOrientation(LinearLayout.VERTICAL);
+        stepsCard.addView(stepList);
+        root.addView(stepsCard);
+
+        resetButton = new Button(this);
+        resetButton.setText("تصفير تقدم المهمة");
+        root.addView(resetButton, new LinearLayout.LayoutParams(-1, dp(52)));
+
+        TextView footer = text("التوجيه المرئي يستخدم العلامة الحمراء بعد معايرة مركز الشخصية والعصا. يجب تفعيل التنفيذ الآلي يدوياً بعد المعايرة؛ وإذا اختفت العلامة أو ظهرت خلف الشخصية تتوقف الحركة. تصنيف نوع المحصول وحالة كل نبتة ما زال يحتاج تحققاً داخل اللعبة.", 
+                11, Color.rgb(135, 150, 168), false);
+        footer.setPadding(dp(4), dp(12), dp(4), dp(8));
+        root.addView(footer);
+
+        cropSpinner.setOnItemSelectedListener(new SimpleSelection(() -> { updateFieldChoices(cropSpinner.getSelectedItemPosition()); saveSelections(); }));
+        fieldSpinner.setOnItemSelectedListener(new SimpleSelection(this::saveSelections));
+
+        startButton.setOnClickListener(v -> {
+            try {
+                if (!GameControlService.isReady()) {
+                    Toast.makeText(this, "فعّل خدمة إمكانية الوصول لـ RIOAgent أولاً", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Intent i = new Intent(this, CapturePermissionActivity.class);
+                i.putExtra("auto_start", true);
+                i.putExtra(FarmAutomationService.EXTRA_CROP, cropSpinner.getSelectedItemPosition());
+                i.putExtra(FarmAutomationService.EXTRA_FIELD, fieldSpinner.getSelectedItemPosition());
+                startActivity(i);
+            } catch (Exception e) {
+                captureStatus.setText("تعذر فتح نافذة إذن التقاط الشاشة");
+            }
+        });
+        stopButton.setOnClickListener(v -> {
+            Intent i = new Intent(this, CaptureService.class);
+            i.setAction(CaptureService.ACTION_STOP);
+            startService(i);
+            Intent farm = new Intent(this, FarmAutomationService.class);
+            farm.setAction(FarmAutomationService.ACTION_STOP);
+            startService(farm);
+        });
+        resetButton.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("تصفير تقدم الزراعة؟")
+                .setMessage("سيتم إلغاء جميع علامات الإنجاز لهذه المهمة.")
+                .setNegativeButton("إلغاء", null)
+                .setPositiveButton("تصفير", (d, w) -> {
+                    completed = 0;
+                    saveState();
+                    renderSteps();
+                    updateHeader();
+                }).show());
+        setContentView(scroll);
+    }
+
+    private void beginCalibration() {
+        if (latestPreview == null || latestPreview.isRecycled()) {
+            Toast.makeText(this, "ابدأ التقاط الشاشة أولاً وانتظر ظهور صورة اللعبة", Toast.LENGTH_LONG).show();
+            return;
+        }
+        calibrationStep = 0;
+        new AlertDialog.Builder(this).setTitle("معايرة التحكم")
+                .setMessage("ستحدد 4 نقاط من صورة اللعبة: مركز عصا الحركة، حافتها، زر التفاعل، ثم مركز شخصيتك داخل المشهد. التقط الصورة أثناء الوقوف في الحقل وبالكاميرا المعتادة؛ لا تستخدمها إذا كانت اللعبة تعرض قائمة أو نافذة مختلفة.")
+                .setNegativeButton("إلغاء", (d,w) -> calibrationStep = -1)
+                .setPositiveButton("ابدأ", (d,w) -> updateCalibrationPrompt()).show();
+    }
+
+    private void updateCalibrationPrompt() {
+        String prompt = calibrationStep == 0 ? "المس مركز عصا الحركة في صورة اللعبة"
+                : calibrationStep == 1 ? "المس حافة عصا الحركة لتحديد نصف قطرها"
+                : calibrationStep == 2 ? "المس زر التفاعل الظاهر (زر العمل/التفاعل)"
+                : calibrationStep == 3 ? "المس مركز شخصيتك في مشهد اللعبة"
+                : "اكتملت المعايرة";
+        captureStatus.setText("المعايرة: " + prompt + " — المس صورة اللعبة");
+    }
+
+    private float[] mapPreviewTouch(float x, float y) {
+        if (latestPreview == null || preview.getWidth() <= 0 || preview.getHeight() <= 0) return null;
+        float scale = Math.min(preview.getWidth() / (float) latestPreview.getWidth(),
+                preview.getHeight() / (float) latestPreview.getHeight());
+        float shownW = latestPreview.getWidth() * scale, shownH = latestPreview.getHeight() * scale;
+        float left = (preview.getWidth() - shownW) / 2f, top = (preview.getHeight() - shownH) / 2f;
+        if (x < left || x > left + shownW || y < top || y > top + shownH) return null;
+        return new float[]{((x-left)/shownW), ((y-top)/shownH)};
+    }
+
+    private void acceptCalibrationPoint(float x, float y) {
+        if (calibrationStep == 0) {
+            calibrationJoyX=x; calibrationJoyY=y; calibrationStep=1;
+        } else if (calibrationStep == 1) {
+            float dx=(x-calibrationJoyX)*getResources().getDisplayMetrics().widthPixels;
+            float dy=(y-calibrationJoyY)*getResources().getDisplayMetrics().heightPixels;
+            calibrationRadius=(float)Math.sqrt(dx*dx+dy*dy)
+                    / Math.max(1f,getResources().getDisplayMetrics().widthPixels);
+            if (calibrationRadius < .005f || calibrationRadius > .12f) {
+                calibrationStep=1;
+                Toast.makeText(this, "المس حافة العصا على مسافة واضحة من مركزها", Toast.LENGTH_LONG).show();
+                updateCalibrationPrompt(); return;
+            }
+            calibrationStep=2;
+        } else if (calibrationStep == 2) {
+            calibrationInteractX=x; calibrationInteractY=y; calibrationStep=3;
+        } else if (calibrationStep == 3) {
+            calibrationPlayerX=x; calibrationPlayerY=y;
+            int w=getResources().getDisplayMetrics().widthPixels, h=getResources().getDisplayMetrics().heightPixels;
+            FarmControlCalibration calibration=FarmControlCalibration.create(calibrationJoyX,calibrationJoyY,
+                    calibrationRadius,calibrationInteractX,calibrationInteractY,calibrationPlayerX,calibrationPlayerY,w,h);
+            if (calibration == null || !calibration.save(this)) {
+                calibrationStep=-1;
+                Toast.makeText(this, "فشلت المعايرة؛ تحقق من نقاط العصا والشخصية ثم أعد المحاولة", Toast.LENGTH_LONG).show();
+                return;
+            }
+            calibration.apply();
+            AgentConfig.autoEnabled=false;
+            getSharedPreferences("rio_auto_mode",MODE_PRIVATE).edit().putBoolean("enabled",false).apply();
+            calibrationStep=-1;
+            updateAutomationButton();
+            captureStatus.setText("اكتملت معايرة العصا والتفاعل وموضع الشخصية. التنفيذ الآلي ما زال متوقفاً حتى تفعيله صراحةً.");
+            Toast.makeText(this, "حُفظت المعايرة بنجاح", Toast.LENGTH_LONG).show();
+            return;
+        }
+        updateCalibrationPrompt();
+    }
+
+
+    private void quickCalibrate() {
+        int w=getResources().getDisplayMetrics().widthPixels, h=getResources().getDisplayMetrics().heightPixels;
+        FarmControlCalibration c=FarmControlCalibration.defaultProfile(w,h);
+        if(c==null||!c.save(this)) {
+            Toast.makeText(this,"المعايرة السريعة تتطلب الوضع الأفقي؛ استخدم المعايرة اليدوية",Toast.LENGTH_LONG).show();
+            return;
+        }
+        c.apply();
+        AgentConfig.autoEnabled=false;
+        getSharedPreferences("rio_auto_mode",MODE_PRIVATE).edit().putBoolean("enabled",false).apply();
+        updateAutomationButton();
+        Toast.makeText(this,"طُبقت المعايرة الافتراضية. فعّل التنفيذ الآلي وراقب أول دورة؛ إن انحرفت الشخصية استخدم المعايرة اليدوية.",Toast.LENGTH_LONG).show();
+    }
+
+    private void restoreAutomationSettings() {
+        int w=getResources().getDisplayMetrics().widthPixels, h=getResources().getDisplayMetrics().heightPixels;
+        FarmControlCalibration c=FarmControlCalibration.load(this,w,h);
+        if(c!=null) c.apply(); else { AgentConfig.controlsCalibrated=false; AgentConfig.navigationCalibrated=false; AgentConfig.autoEnabled=false; }
+        boolean enabled=getSharedPreferences("rio_auto_mode",MODE_PRIVATE).getBoolean("enabled",false);
+        AgentConfig.autoEnabled=enabled && AgentConfig.controlsCalibrated && AgentConfig.navigationCalibrated;
+        updateAutomationButton();
+    }
+
+    private void toggleAutomation() {
+        int w=getResources().getDisplayMetrics().widthPixels, h=getResources().getDisplayMetrics().heightPixels;
+        FarmControlCalibration c=FarmControlCalibration.load(this,w,h);
+        if(c==null) {
+            AgentConfig.autoEnabled=false;
+            Toast.makeText(this,"أكمل معايرة العصا وزر التفاعل وموضع الشخصية أولاً",Toast.LENGTH_LONG).show();
+            updateAutomationButton(); return;
+        }
+        c.apply();
+        AgentConfig.autoEnabled=!AgentConfig.autoEnabled;
+        getSharedPreferences("rio_auto_mode",MODE_PRIVATE).edit().putBoolean("enabled",AgentConfig.autoEnabled).apply();
+        updateAutomationButton();
+        Toast.makeText(this,AgentConfig.autoEnabled?"تم تفعيل التوجيه المرئي المشروط بظهور العلامة الحمراء":"تم إيقاف التنفيذ الآلي",Toast.LENGTH_LONG).show();
+    }
+
+    private void updateAutomationButton() {
+        if(autoButton!=null) autoButton.setText(AgentConfig.autoEnabled?"إيقاف التنفيذ الآلي":"تفعيل التنفيذ الآلي بعد المعايرة");
+    }
+
+    private void restoreState() {
+        completed = Math.max(0, Math.min(STEPS.length, prefs.getInt("completed", 0)));
+        cropSpinner.setSelection(Math.max(0, Math.min(2, prefs.getInt("crop", 0))));
+        updateFieldChoices(cropSpinner.getSelectedItemPosition());
+        fieldSpinner.setSelection(Math.max(0, Math.min(1, prefs.getInt("field", 0))));
+    }
+
+    private void renderSteps() {
+        stepList.removeAllViews();
+        for (int i = 0; i < STEPS.length; i++) {
+            final int index = i;
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(8), 0, dp(8));
+            TextView check = text(i < completed ? "✓" : "○", 20,
+                    i < completed ? Color.rgb(99, 220, 151) : Color.rgb(140, 155, 174), true);
+            check.setGravity(Gravity.CENTER);
+            row.addView(check, new LinearLayout.LayoutParams(dp(34), -2));
+            TextView label = text((i + 1) + ". " + STEPS[i], 14,
+                    i < completed ? Color.rgb(130, 146, 164) : Color.WHITE, i == completed);
+            row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+            Button action = new Button(this);
+            action.setText(i < completed ? "تراجع" : "تم");
+            action.setTextSize(11);
+            action.setMinWidth(dp(54));
+            action.setOnClickListener(v -> {
+                if (index < completed) completed = index;
+                else if (index == completed) completed++;
+                else {
+                    Toast.makeText(this, "أكمل الخطوات بالترتيب أولاً", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                saveState();
+                renderSteps();
+                updateHeader();
+            });
+            row.addView(action);
+            stepList.addView(row);
+            if (i != STEPS.length - 1) {
+                View divider = new View(this);
+                divider.setBackgroundColor(Color.rgb(48, 58, 72));
+                stepList.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+            }
+        }
+    }
+
+    private void updateHeader() {
+        progressText.setText("الإنجاز: " + completed + " / " + STEPS.length
+                + " خطوة  (" + (completed * 100 / STEPS.length) + "%)");
+        cropSummary.setText("المحدد: " + CROPS[cropSpinner.getSelectedItemPosition()]
+                + " — " + FIELDS[cropSpinner.getSelectedItemPosition()][fieldSpinner.getSelectedItemPosition()]
+                + " • 5 نقاط زراعة من أصل 60 نقطة في الحقل");
+    }
+
+    private void updateFieldChoices(int cropIndex) {
+        if (fieldSpinner == null) return;
+        int selected = Math.max(0, Math.min(1, fieldSpinner.getSelectedItemPosition()));
+        fieldSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, FIELDS[Math.max(0, Math.min(2, cropIndex))]));
+        fieldSpinner.setSelection(selected);
+    }
+
+    private void saveSelections() {
+        if (prefs == null || cropSpinner == null || fieldSpinner == null) return;
+        prefs.edit().putInt("crop", cropSpinner.getSelectedItemPosition())
+                .putInt("field", fieldSpinner.getSelectedItemPosition()).apply();
+        if (cropSummary != null) updateHeader();
+    }
+
+    @Override protected void onDestroy() {
+        if (latestPreview != null && !latestPreview.isRecycled()) latestPreview.recycle();
+        latestPreview = null;
         super.onDestroy();
     }
-    @Override public void onBackPressed(){stopAutomation("تم إيقاف الأتمتة");super.onBackPressed();}
 
-    private void buildUi(){
-        getWindow().setStatusBarColor(0xFF07111D);
-        getWindow().setNavigationBarColor(0xFF07111D);
-        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18),dp(16),dp(18),dp(28));page.setBackgroundColor(0xFF07111D);
-
-        LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setPadding(dp(18),dp(18),dp(18),dp(18));
-        GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF12334A,0xFF0B1D2D,0xFF102638});
-        heroBg.setCornerRadius(dp(22));heroBg.setStroke(dp(1),0xFF286078);hero.setBackground(heroBg);
-        LinearLayout brandRow=new LinearLayout(this);brandRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand=label("RIO",32,WHITE,true);brandRow.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("AGENT 2.4",11,CYAN,true);version.setPadding(dp(10),dp(6),dp(10),dp(6));version.setBackground(round(0xFF173D50,dp(18)));brandRow.addView(version);hero.addView(brandRow);
-        TextView sub=label("AUTONOMOUS FIELD OPERATIONS",10,0xFF8CEAF0,true);sub.setPadding(0,dp(2),0,dp(10));hero.addView(sub);
-        hero.addView(label("مركز القيادة والتحكم",22,WHITE,true));
-        TextView desc=label("رصد الأهداف • تحليل الشاشة • تحكم باللمس",13,0xFFB6C9D8,false);desc.setPadding(0,dp(5),0,dp(12));hero.addView(desc);
-        TextView live=label("●  SYSTEM READY  •  RIO RISE / LANDSCAPE",10,0xFF7FE5B2,true);live.setPadding(dp(10),dp(7),dp(10),dp(7));live.setBackground(round(0xFF123B38,dp(18)));hero.addView(live);
-        page.addView(hero,match());
-
-        page.addView(section("لوحة الحالة المباشرة"));
-        LinearLayout metrics=new LinearLayout(this);metrics.setOrientation(LinearLayout.HORIZONTAL);
-        metrics.addView(metric("RADAR","LIVE"),new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout.LayoutParams mid=new LinearLayout.LayoutParams(0,-2,1);mid.leftMargin=dp(7);mid.rightMargin=dp(7);
-        metrics.addView(metric("CONTROL","TOUCH"),mid);metrics.addView(metric("MODE","ADAPTIVE"),new LinearLayout.LayoutParams(0,-2,1));
-        page.addView(metrics,match());
-        statusText=card("تحليل الشاشة: متوقف\nابدأ الالتقاط لعرض الإطارات والأهداف واتجاه الحركة.");
-        controlText=card("التحكم: جارٍ التحقق من صلاحية إمكانية الوصول");page.addView(statusText,match());page.addView(controlText,match());
-        addButton(page,"تفعيل صلاحية التحكم",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),true);
-        addButton(page,"إظهار لوحة الرادار العائمة",this::showOverlay,false);
-
-        page.addView(section("مسجّل الحركات"));recorderStatus=card("جاهز للتسجيل. فعّل خدمة إمكانية الوصول أولاً.");page.addView(recorderStatus,match());
-        addButton(page,"●  بدء تسجيل حركاتي",this::startRecording,true);
-        stopRecordingButton=addButton(page,"■  إيقاف التسجيل وحفظه",()->{String saved=TouchRecorder.stopAndSave(this);recorderStatus.setText(saved.isEmpty()?"لم تُحفظ حركات.":"تم حفظ التسجيل: "+saved);},false);
-        addButton(page,"مكتبة التسجيلات وإدارتها",this::showRecordings,false);
-        addButton(page,"تشغيل آخر تسجيل",()->{if(!GameControlService.isReady()){toast("فعّل خدمة التحكم أولاً");return;}boolean ok=TouchRecorder.playLatest(this,screenWidth(),screenHeight());recorderStatus.setText(ok?"تم إرسال التسجيل الأخير للتشغيل.":"تعذر التشغيل؛ تحقق من وجود تسجيل محفوظ وخدمة التحكم.");},false);
-
-        page.addView(section("الرصد والرادار"));
-        page.addView(card("يحلّل التطبيق إطارات الشاشة بحثاً عن العلامات الحمراء، ثم يرسل إحداثياتها واتجاه التوجيه إلى الرادار العائم."),match());
-        addButton(page,"بدء تحليل الشاشة",()->{MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);startActivityForResult(m.createScreenCaptureIntent(),REQUEST_CAPTURE);},true);
-        addButton(page,"إيقاف تحليل الشاشة",()->{stopService(new Intent(this,CaptureService.class));statusText.setText("تحليل الشاشة: تم طلب الإيقاف");},false);
-
-        page.addView(section("اختبار اللمس"));
-        addButton(page,"نقرة تجريبية بمنتصف الشاشة",()->{boolean ok=GameControlService.tap(screenWidth()/2f,screenHeight()/2f,90);statusText.setText(ok?"تم إرسال النقرة التجريبية":"تعذر إرسال النقرة؛ تحقق من الصلاحية");},false);
-        addButton(page,"سحب تجريبي",()->{boolean ok=GameControlService.swipe(screenWidth()*.25f,screenHeight()*.7f,screenWidth()*.75f,screenHeight()*.7f,350);statusText.setText(ok?"تم إرسال السحب التجريبي":"تعذر إرسال السحب؛ تحقق من الصلاحية");},false);
-
-        page.addView(section("اختيار نوع المهمة"));
-        page.addView(card("اختر المهمة المطلوبة. لن يبدأ الوكيل مهمة لا يستطيع تمييز أهدافها بصرياً."),match());
-        addButton(page,"🌾 الزراعة والحصاد",()->selectMission("farming","الزراعة والحصاد"),false);
-        addButton(page,"📦 توصيل الطلبات",()->selectMission("delivery","توصيل الطلبات"),false);
-        addButton(page,"🧺 جمع الموارد",()->selectMission("gathering","جمع الموارد"),false);
-        addButton(page,"🚚 نقل البضائع",()->selectMission("transport","نقل البضائع"),false);
-        addButton(page,"🧭 البحث والاستكشاف",()->selectMission("exploration","البحث والاستكشاف"),false);
-        addButton(page,"⚔ مواجهة الأعداء",()->selectMission("combat","مواجهة الأعداء"),false);
-        addButton(page,"🛡 حماية المنطقة",()->selectMission("defense","حماية المنطقة"),false);
-        addButton(page,"▶ بدء المهمة المختارة",this::startSelectedMission,true);
-        page.addView(section("اللعب التلقائي التكيفي"));
-        page.addView(card("يختار المحرك أقرب شريط صحة أحمر مرصود، ينعّم اتجاه المطاردة، ويعدّل الحركة والضرب والركض. يتوقف الهجوم عند فقدان الهدف."),match());
-        page.addView(card("ملف التحكم الأفقي: عصا الحركة 37.1% / 94.7% • الضرب 83.6% / 67.4% • الركض 90.2% / 81.4%."),match());
-        autoText=card("القيادة متوقفة — ابدأ تحليل الشاشة أولاً");page.addView(autoText,match());
-        addButton(page,"تشغيل اللعب التلقائي التكيفي",this::startSelectedMission,true);
-        addButton(page,"إيقاف فوري للطوارئ",()->stopAutomation("تم الإيقاف يدوياً"),false);
-
-        TextView note=label("ملاحظة: تسجيل اللمس الحالي يلتقط أحداث اللمس داخل واجهة RIOAgent فقط؛ لا يدّعي تسجيل لمسات اللعبة الخارجية.",12,MUTED,false);
-        note.setPadding(dp(4),dp(14),dp(4),0);page.addView(note,match());
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(page);setContentView(scroll);updateControlStatus();
+    private void saveState() {
+        prefs.edit().putInt("completed", completed)
+                .putInt("crop", cropSpinner.getSelectedItemPosition())
+                .putInt("field", fieldSpinner.getSelectedItemPosition()).apply();
     }
 
-    private LinearLayout metric(String name,String value){
-        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(10),dp(12),dp(8),dp(12));box.setBackground(round(PANEL,dp(14)));
-        box.addView(label(name,9,MUTED,true));TextView val=label(value,12,CYAN,true);val.setPadding(0,dp(5),0,0);box.addView(val);return box;
-    }
-
-    private boolean isInsideStopButton(float x,float y){
-        if(stopRecordingButton==null||stopRecordingButton.getWidth()==0)return false;
-        int[] p=new int[2];stopRecordingButton.getLocationOnScreen(p);
-        return x>=p[0]&&x<=p[0]+stopRecordingButton.getWidth()&&y>=p[1]&&y<=p[1]+stopRecordingButton.getHeight();
-    }
-    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e){
-        if(e==null)return super.dispatchTouchEvent(e);
-        int action=e.getActionMasked();
-        if(action==android.view.MotionEvent.ACTION_DOWN)ignoringStopButtonTouch=isInsideStopButton(e.getRawX(),e.getRawY());
-        if(!ignoringStopButtonTouch&&TouchRecorder.isRecording()){
-            android.view.MotionEvent copy=android.view.MotionEvent.obtain(e);
-            copy.offsetLocation(e.getRawX()-e.getX(),e.getRawY()-e.getY());
-            TouchRecorder.onMotionEvent(copy);copy.recycle();
-        }
-        boolean handled=super.dispatchTouchEvent(e);
-        if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)ignoringStopButtonTouch=false;
-        return handled;
-    }
-
-    private void showOverlay(){
-        if(Build.VERSION.SDK_INT>=23 && !Settings.canDrawOverlays(this)){
-            Intent permission=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName()));
-            startActivity(permission);
-            toast("اسمح لـ RIOAgent بالظهور فوق التطبيقات ثم اضغط الزر مرة أخرى");
-            return;
-        }
-        Intent overlay=new Intent(this,OverlayService.class);
-        if(Build.VERSION.SDK_INT>=26)startForegroundService(overlay);else startService(overlay);
-        toast("تم إظهار لوحة الرادار العائمة");
-    }
-
-    private void startRecording(){
-        if(TouchRecorder.isRecording()){recorderStatus.setText("التسجيل يعمل بالفعل.");return;}
-        TouchRecorder.start(screenWidth(),screenHeight());
-        recorderStatus.setText("● التسجيل جارٍ داخل RIOAgent فقط. لا يستطيع Android تسجيل لمس التطبيقات الأخرى بهذه الصلاحيات.");
-    }
-    private void showRecordings(){
-        java.util.ArrayList<TouchRecorder.RecordingInfo> list=TouchRecorder.listRecordings(this);
-        if(list.isEmpty()){new AlertDialog.Builder(this).setTitle("مكتبة التسجيلات").setMessage("لا توجد تسجيلات محفوظة بعد. ابدأ تسجيلاً ثم احفظه.").setPositiveButton("حسناً",null).show();return;}
-        String[] names=new String[list.size()];
-        for(int i=0;i<list.size();i++)names[i]=list.get(i).name+" • "+android.text.format.Formatter.formatShortFileSize(this,list.get(i).bytes);
-        new AlertDialog.Builder(this).setTitle("التسجيلات المحفوظة").setItems(names,(d,w)->recordingActions(list.get(w).name)).setNegativeButton("إغلاق",null).show();
-    }
-    private void recordingActions(String name){
-        String[] actions={"تشغيل","إعادة تسمية","حذف"};
-        new AlertDialog.Builder(this).setTitle(name).setItems(actions,(d,w)->{
-            if(w==0){
-                boolean ok=GameControlService.isReady()&&TouchRecorder.play(this,name,screenWidth(),screenHeight());
-                recorderStatus.setText(ok?"تم إرسال التسجيل للتشغيل.":"تعذر التشغيل؛ تحقق من الخدمة وصحة التسجيل.");
-            }else if(w==1)renameRecording(name);
-            else new AlertDialog.Builder(this).setTitle("حذف التسجيل؟").setMessage("سيتم حذف "+name+" نهائياً.")
-                .setNegativeButton("إلغاء",null).setPositiveButton("حذف",(x,y)->toast(TouchRecorder.delete(this,name)?"تم حذف التسجيل":"تعذر حذف التسجيل")).show();
-        }).show();
-    }
-    private void renameRecording(String oldName){
-        EditText input=new EditText(this);input.setSingleLine(true);
-        input.setText(oldName.endsWith(".json")?oldName.substring(0,oldName.length()-5):oldName);
-        new AlertDialog.Builder(this).setTitle("إعادة تسمية التسجيل").setView(input).setNegativeButton("إلغاء",null)
-            .setPositiveButton("حفظ",(d,w)->toast(TouchRecorder.rename(this,oldName,input.getText().toString())?"تم تغيير الاسم":"تعذر تغيير الاسم؛ الاسم مستخدم أو غير صالح")).show();
-    }
-
-    private void selectMission(String id,String title){
-        AgentConfig.missionType=id;
-        if(autoText!=null) autoText.setText("المهمة المختارة: "+title+
-            ("combat".equals(id)?" — محرك كشف الأعداء متاح.":" — كاشف أهداف هذه المهمة لم يكتمل بعد."));
-    }
-    private void startSelectedMission(){
-        if(!"combat".equals(AgentConfig.missionType)){
-            autoText.setText("لم تبدأ المهمة: يلزم إكمال كاشف الأهداف الخاص بـ "+AgentConfig.missionType+
-                ". لن أحرّك الشخصية عشوائياً.");
-            return;
-        }
-        startAutomation();
-    }
-    private void startAutomation(){
-        if(!GameControlService.isReady()){autoText.setText("فعّل خدمة إمكانية الوصول أولاً");return;}
-        if(autoRunning)return;
-        AgentConfig.controlsCalibrated=true;
-        if(CaptureService.isActive()){
-            AgentConfig.autoEnabled=true;autoRunning=true;
-            autoText.setText("القيادة التكيفية نشطة: تتبع الهدف وتغيّر الحركة والضرب والركض حسب الرصد.");
-            return;
-        }
-        pendingAutoStart=true;
-        MediaProjectionManager manager=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
-        startActivityForResult(manager.createScreenCaptureIntent(),REQUEST_CAPTURE);
-        autoText.setText("بانتظار موافقتك على مشاركة الشاشة لبدء اللعب التلقائي.");
-    }
-    private void stopAutomation(String reason){
-        autoRunning=false;pendingAutoStart=false;AgentConfig.autoEnabled=false;
-        GameControlService.stopContinuous();if(autoText!=null)autoText.setText(reason);
-    }
-    private void updateControlStatus(){controlText.setText(GameControlService.isReady()?"التحكم: مفعّل وجاهز":"التحكم: غير مفعّل — افتح إعدادات إمكانية الوصول");}
-    private int screenWidth(){return getResources().getDisplayMetrics().widthPixels;}
-    private int screenHeight(){return getResources().getDisplayMetrics().heightPixels;}
-    private TextView section(String s){TextView v=label(s,18,CYAN,true);v.setPadding(0,dp(20),0,dp(8));return v;}
-    private TextView card(String s){TextView v=label(s,14,WHITE,false);v.setPadding(dp(14),dp(14),dp(14),dp(14));v.setBackground(round(PANEL,dp(14)));return v;}
-    private TextView label(String s,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;}
-    private Button addButton(LinearLayout page,String text,Runnable action,boolean primary){
-        Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextSize(14);b.setTextColor(primary?0xFF06151F:WHITE);
-        b.setBackground(round(primary?CYAN:PANEL2,dp(12)));b.setOnClickListener(v->action.run());
-        LinearLayout.LayoutParams p=match();p.height=dp(52);page.addView(b,p);return b;
-    }
-    private GradientDrawable round(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);if(color==PANEL2)d.setStroke(dp(1),0xFF29445D);return d;}
-    private LinearLayout.LayoutParams match(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);return p;}
-    private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
-    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
-
-    @Override protected void onActivityResult(int request,int result,Intent data){
-        super.onActivityResult(request,result,data);if(request!=REQUEST_CAPTURE)return;
-        if(result==RESULT_OK&&data!=null){
-            Intent service=new Intent(this,CaptureService.class);service.putExtra(CaptureService.EXTRA_RESULT_CODE,result);service.putExtra(CaptureService.EXTRA_RESULT_DATA,data);
-            if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
-            if(Build.VERSION.SDK_INT<23 || Settings.canDrawOverlays(this)) showOverlay();
-            if(pendingAutoStart){AgentConfig.autoEnabled=true;autoRunning=true;pendingAutoStart=false;if(autoText!=null)autoText.setText("القيادة التكيفية نشطة — انتقل إلى اللعبة، وسيستمر الرادار والتحكم بالخلفية.");}
-            statusText.setText("تحليل الشاشة: تم منح الإذن، بانتظار أول إطار...");
-        }else{pendingAutoStart=false;statusText.setText("لم تتم الموافقة على التقاط الشاشة");if(autoText!=null)autoText.setText("تم إلغاء تشغيل اللعب التلقائي.");}
+    private static class SimpleSelection implements android.widget.AdapterView.OnItemSelectedListener {
+        private final Runnable action;
+        SimpleSelection(Runnable action) { this.action = action; }
+        @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) { action.run(); }
+        @Override public void onNothingSelected(android.widget.AdapterView<?> p) {}
     }
 }
