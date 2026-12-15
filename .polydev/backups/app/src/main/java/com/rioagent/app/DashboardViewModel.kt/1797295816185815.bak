@@ -1,0 +1,147 @@
+package com.rioagent.app
+
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
+import com.rioagent.decision.DecisionEngine
+import com.rioagent.memory.AgriculturalDatabase
+import com.rioagent.vision.VisionEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class DashboardViewModel : ViewModel() {
+
+    private val _statusText = MutableLiveData<String>("Ready")
+    val statusText: LiveData<String> = _statusText
+
+    private val _isRunning = MutableLiveData<Boolean>(false)
+    val isRunning: LiveData<Boolean> = _isRunning
+
+    private val _currentTask = MutableLiveData<String>("Idle")
+    val currentTask: LiveData<String> = _currentTask
+
+    private val _progressText = MutableLiveData<String>("--")
+    val progressText: LiveData<String> = _progressText
+
+    private val _decisionLog = MutableLiveData<String>("No decisions yet.")
+    val decisionLog: LiveData<String> = _decisionLog
+
+    private val _fpsText = MutableLiveData<String>("FPS: --")
+    val fpsText: LiveData<String> = _fpsText
+
+    fun setStatus(text: String) {
+        _statusText.value = text
+    }
+
+    fun setRunning(running: Boolean) {
+        _isRunning.value = running
+    }
+
+    fun setCurrentTask(task: String) {
+        _currentTask.value = task
+    }
+
+    fun setProgress(text: String) {
+        _progressText.value = text
+    }
+
+    fun appendDecision(log: String) {
+        _decisionLog.value = log
+    }
+
+    fun setFps(fps: String) {
+        _fpsText.value = fps
+    }
+}
+
+class AgentController(
+    private val context: android.content.Context,
+    private val captureManager: com.rioagent.capture.ScreenCaptureManager,
+    private val visionEngine: com.rioagent.vision.VisionEngine,
+    private val decisionEngine: com.rioagent.decision.DecisionEngine,
+    private val database: AgriculturalDatabase,
+    private val viewModel: DashboardViewModel
+) {
+
+    private var isAgentRunning = false
+
+    fun requestStart() {
+        viewModel.setStatus("Initializing agent...")
+        captureManager.startCapture { success ->
+            if (success) {
+                visionEngine.start()
+                decisionEngine.start()
+                isAgentRunning = true
+                viewModel.setRunning(true)
+                viewModel.setStatus("Agent running - observing fields")
+                viewModel.setCurrentTask("Initial scan")
+                runAgentLoop()
+            } else {
+                viewModel.setStatus("Capture failed - check permissions")
+            }
+        }
+    }
+
+    fun requestStop() {
+        isAgentRunning = false
+        decisionEngine.stop()
+        visionEngine.stop()
+        captureManager.stopCapture()
+        viewModel.setRunning(false)
+        viewModel.setStatus("Agent stopped")
+        viewModel.setCurrentTask("Idle")
+        viewModel.setProgress("--")
+    }
+
+    fun startCapture() {
+        captureManager.startCapture { success ->
+            viewModel.setStatus(if (success) "Capture active" else "Capture failed")
+        }
+    }
+
+    fun stopCapture() {
+        captureManager.stopCapture()
+        viewModel.setStatus("Capture stopped")
+    }
+
+    fun onPermissionsResult(requestCode: Int, grantResults: IntArray) {
+        // Permissions handled; capture start is gated by user action
+    }
+
+    fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        captureManager.onActivityResult(requestCode, resultCode, data) { granted ->
+            if (granted) {
+                visionEngine.start()
+                decisionEngine.start()
+                isAgentRunning = true
+                viewModel.setRunning(true)
+                viewModel.setStatus("Capture authorized - agent running")
+                runAgentLoop()
+            } else {
+                viewModel.setStatus("Screen capture not authorized")
+            }
+        }
+    }
+
+    private fun runAgentLoop() {
+        CoroutineScope(Dispatchers.Default).launch {
+            while (isAgentRunning) {
+                withContext(Dispatchers.Main) {
+                    val observation = visionEngine.captureFrame()
+                    val decision = decisionEngine.decide(observation)
+                    viewModel.appendDecision(decision.summary)
+                    viewModel.setCurrentTask(decision.selectedTask)
+                    viewModel.setProgress(decision.progress)
+                }
+                // Controlled frame rate ~5 FPS for agriculture monitoring
+                kotlinx.coroutines.delay(200)
+            }
+        }
+    }
+
+    fun shutdown() {
+        requestStop()
+    }
+}

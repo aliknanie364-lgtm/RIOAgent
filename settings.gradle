@@ -1,0 +1,31 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "RIO_Agent"
+
+include ':app'
+include ':capture'
+include ':vision'
+include ':ocr'
+include ':tracking'
+include ':worldmodel'
+include ':agriculture'
+include ':taskplanner'
+include ':navigation'
+include ':decision'
+include ':interaction'
+include ':memory'
+include ':recovery'
+include ':diagnostics'
+include ':testing'

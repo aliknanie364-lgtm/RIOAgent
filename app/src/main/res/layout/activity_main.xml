@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#0D1117"
+    tools:context=".MainActivity">
+
+    <!-- Top App Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="16dp"
+        android:background="#161B22">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/app_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/title_app"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:textColor="#00E676"/>
+
+            <TextView
+                android:id="@+id/app_subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/subtitle_app"
+                android:textSize="12sp"
+                android:textColor="#8B949E"/>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnLanguage"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="@string/btn_language"
+            android:textSize="12sp"
+            android:backgroundTint="#238636"
+            android:textColor="#FFFFFF"
+            android:minWidth="0dp"
+            android:paddingHorizontal="12dp"/>
+    </LinearLayout>
+
+    <!-- Status Strip -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="8dp"
+        android:background="#0D1117">
+
+        <LinearLayout style="@style/StatusCard" android:id="@+id/cardAgent">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/status_agent" android:textSize="10sp" android:textColor="#8B949E"/>
+            <TextView android:id="@+id/tvAgentStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/status_ready" android:textSize="13sp" android:textStyle="bold" android:textColor="#00E676"/>
+        </LinearLayout>
+
+        <LinearLayout style="@style/StatusCard" android:id="@+id/cardVision">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/status_vision" android:textSize="10sp" android:textColor="#8B949E"/>
+            <TextView android:id="@+id/tvVisionStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/status_off" android:textSize="13sp" android:textStyle="bold" android:textColor="#58A6FF"/>
+        </LinearLayout>
+
+        <LinearLayout style="@style/StatusCard" android:id="@+id/cardController">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/status_controller" android:textSize="10sp" android:textColor="#8B949E"/>
+            <TextView android:id="@+id/tvControllerStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/status_manual" android:textSize="13sp" android:textStyle="bold" android:textColor="#D29922"/>
+        </LinearLayout>
+
+        <LinearLayout style="@style/StatusCard" android:id="@+id/cardFps">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/status_fps" android:textSize="10sp" android:textColor="#8B949E"/>
+            <TextView android:id="@+id/tvFps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Tab Row -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:background="#161B22">
+
+        <LinearLayout
+            android:id="@+id/tabRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <Button android:id="@+id/tabDashboard" style="@style/TabButton" android:text="@string/tab_dashboard"/>
+            <Button android:id="@+id/tabFieldIntel" style="@style/TabButton" android:text="@string/tab_field_intel"/>
+            <Button android:id="@+id/tabAutonomous" style="@style/TabButton" android:text="@string/tab_autonomous"/>
+            <Button android:id="@+id/tabTasks" style="@style/TabButton" android:text="@string/tab_tasks"/>
+            <Button android:id="@+id/tabAi" style="@style/TabButton" android:text="@string/tab_ai"/>
+            <Button android:id="@+id/tabDiagnostics" style="@style/TabButton" android:text="@string/tab_diagnostics"/>
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Content Area -->
+    <ScrollView
+        android:id="@+id/contentScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:padding="8dp">
+
+        <LinearLayout
+            android:id="@+id/contentContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Dashboard Section -->
+            <LinearLayout android:id="@+id/sectionDashboard" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="visible">
+
+                <TextView style="@style/SectionTitle" android:text="@string/tab_dashboard"/>
+
+                <LinearLayout style="@style/Card">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_agent_status" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/dashAgentStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_ready" android:textSize="16sp" android:textStyle="bold" android:textColor="#00E676" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_vision_status" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/dashVisionStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_off" android:textSize="16sp" android:textStyle="bold" android:textColor="#58A6FF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_controller_status" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/dashControllerStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_manual" android:textSize="16sp" android:textStyle="bold" android:textColor="#D29922" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_current_fps" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/dashFps" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textSize="16sp" android:textStyle="bold" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_detected_objects" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/dashDetected" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textSize="16sp" android:textStyle="bold" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_current_task" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/dashCurrentTask" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_idle" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_task_progress" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/dashProgress" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="--" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/label_last_decision" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/dashLastDecision" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/msg_no_decisions" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <com.rioagent.app.FpsChartView android:id="@+id/fpsChart" android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginTop="8dp"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Field Intelligence Section -->
+            <LinearLayout android:id="@+id/sectionFieldIntel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/SectionTitle" android:text="@string/tab_field_intel"/>
+                <LinearLayout style="@style/Card">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fi_fields" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/fiFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fi_none" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fi_soil" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/fiSoil" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fi_none" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fi_crops" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/fiCrops" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fi_none" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fi_equipment" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/fiEquipment" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fi_none" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/fi_activity" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/fiActivity" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_idle" android:textSize="14sp" android:textColor="#FFFFFF"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Autonomous Ops Section -->
+            <LinearLayout android:id="@+id/sectionAutonomous" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/SectionTitle" android:text="@string/tab_autonomous"/>
+                <LinearLayout style="@style/Card">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_auto_plowing" android:textSize="13sp" android:textColor="#FFFFFF"/>
+                    <TextView android:id="@+id/aoPlowing" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_not_supported" android:textSize="12sp" android:textColor="#8B949E" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_auto_sowing" android:textSize="13sp" android:textColor="#FFFFFF"/>
+                    <TextView android:id="@+id/aoSowing" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_not_supported" android:textSize="12sp" android:textColor="#8B949E" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_auto_watering" android:textSize="13sp" android:textColor="#FFFFFF"/>
+                    <TextView android:id="@+id/aoWatering" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_not_supported" android:textSize="12sp" android:textColor="#8B949E" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_auto_spraying" android:textSize="13sp" android:textColor="#FFFFFF"/>
+                    <TextView android:id="@+id/aoSpraying" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_not_supported" android:textSize="12sp" android:textColor="#8B949E" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_auto_harvesting" android:textSize="13sp" android:textColor="#FFFFFF"/>
+                    <TextView android:id="@+id/aoHarvesting" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ao_not_supported" android:textSize="12sp" android:textColor="#8B949E"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Task Manager Section -->
+            <LinearLayout android:id="@+id/sectionTasks" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/SectionTitle" android:text="@string/tab_tasks"/>
+                <LinearLayout style="@style/Card">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tm_pending" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/tmPending" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tm_none" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tm_active" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/tmActive" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tm_none" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tm_completed" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/tmCompleted" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tm_failed" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/tmFailed" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tm_priority" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/tmPriority" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/tm_none" android:textSize="14sp" android:textColor="#FFFFFF"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- AI Intelligence Section -->
+            <LinearLayout android:id="@+id/sectionAi" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/SectionTitle" android:text="@string/tab_ai"/>
+                <LinearLayout style="@style/Card">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ai_vision_engine" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/aiVision" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_off" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ai_decision_engine" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/aiDecision" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_off" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ai_world_state" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/aiWorld" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0 fields" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ai_task_planner" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/aiPlanner" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_off" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ai_learning" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/aiLearning" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ai_not_available" android:textSize="14sp" android:textColor="#8B949E"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Diagnostics Section -->
+            <LinearLayout android:id="@+id/sectionDiagnostics" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/SectionTitle" android:text="@string/tab_diagnostics"/>
+                <LinearLayout style="@style/Card">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/diag_fps" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/diagFps" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/diag_processing_time" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/diagProcTime" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/diag_memory" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/diagMemory" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="--" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/diag_frame_status" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/diagFrameStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_off" android:textSize="14sp" android:textColor="#FFFFFF" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/diag_last_error" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/diagLastError" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/diag_no_error" android:textSize="14sp" android:textColor="#00E676" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/diag_module_health" android:textSize="12sp" android:textColor="#8B949E"/>
+                    <TextView android:id="@+id/diagModuleHealth" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="15/15 OK" android:textSize="14sp" android:textColor="#00E676"/>
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Bottom Controls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:background="#161B22">
+
+        <!-- Row 1 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="4dp">
+            <Button android:id="@+id/btnStartAutonomous" style="@style/ControlButton" android:text="@string/btn_start_autonomous" android:backgroundTint="#238636"/>
+            <Button android:id="@+id/btnPause" style="@style/ControlButton" android:text="@string/btn_pause" android:backgroundTint="#9E6A03"/>
+            <Button android:id="@+id/btnResume" style="@style/ControlButton" android:text="@string/btn_resume" android:backgroundTint="#1F6FEB"/>
+            <Button android:id="@+id/btnEmergencyStop" style="@style/ControlButton" android:text="@string/btn_emergency_stop" android:backgroundTint="#DA3633"/>
+        </LinearLayout>
+        <!-- Row 2 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="4dp">
+            <Button android:id="@+id/btnScreenCapture" style="@style/ControlButton" android:text="@string/btn_screen_capture" android:backgroundTint="#238636"/>
+            <Button android:id="@+id/btnScanField" style="@style/ControlButton" android:text="@string/btn_scan_field" android:backgroundTint="#1F6FEB"/>
+            <Button android:id="@+id/btnAutoFarm" style="@style/ControlButton" android:text="@string/btn_auto_farm" android:backgroundTint="#9E6A03"/>
+            <Button android:id="@+id/btnManualControl" style="@style/ControlButton" android:text="@string/btn_manual_control" android:backgroundTint="#6E7681"/>
+        </LinearLayout>
+        <!-- Row 3 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Button android:id="@+id/btnTaskManager" style="@style/ControlButton" android:text="@string/btn_task_manager" android:backgroundTint="#6E7681"/>
+            <Button android:id="@+id/btnDecisionHistory" style="@style/ControlButton" android:text="@string/btn_decision_history" android:backgroundTint="#6E7681"/>
+            <Button android:id="@+id/btnSettings" style="@style/ControlButton" android:text="@string/btn_settings" android:backgroundTint="#6E7681"/>
+            <Button android:id="@+id/btnDiagnostics" style="@style/ControlButton" android:text="@string/btn_diagnostics" android:backgroundTint="#6E7681"/>
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

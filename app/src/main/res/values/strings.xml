@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RIO Agent</string>
+    <string name="channel_id">rio_agent_channel</string>
+    <string name="channel_name">RIO Agent Notifications</string>
+    <string name="permission_rationale">RIO Agent requires screen capture and overlay permissions to observe and act on the agricultural game interface.</string>
+
+    <string name="title_app">RIO Agent</string>
+    <string name="subtitle_app">Autonomous Agriculture Intelligence</string>
+    <string name="btn_language">Language</string>
+
+    <string name="status_agent">Agent</string>
+    <string name="status_vision">Vision</string>
+    <string name="status_controller">Controller</string>
+    <string name="status_fps">FPS</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_running">Running</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_emergency">EMERGENCY STOP</string>
+    <string name="status_idle">Idle</string>
+    <string name="status_off">Off</string>
+    <string name="status_on">On</string>
+    <string name="status_manual">Manual</string>
+    <string name="status_auto">Auto</string>
+
+    <string name="tab_dashboard">Dashboard</string>
+    <string name="tab_field_intel">Field Intelligence</string>
+    <string name="tab_autonomous">Autonomous Ops</string>
+    <string name="tab_tasks">Task Manager</string>
+    <string name="tab_ai">AI Intelligence</string>
+    <string name="tab_diagnostics">Diagnostics</string>
+
+    <string name="label_agent_status">Agent Status</string>
+    <string name="label_vision_status">Vision Status</string>
+    <string name="label_controller_status">Controller Status</string>
+    <string name="label_current_fps">Current FPS</string>
+    <string name="label_detected_objects">Detected Objects</string>
+    <string name="label_current_task">Current Task</string>
+    <string name="label_task_progress">Task Progress</string>
+    <string name="label_last_decision">Last Decision</string>
+
+    <string name="fi_fields">Detected Fields</string>
+    <string name="fi_soil">Soil State</string>
+    <string name="fi_crops">Detected Crops</string>
+    <string name="fi_equipment">Equipment / Vehicles</string>
+    <string name="fi_activity">Agricultural Activity</string>
+    <string name="fi_none">None detected</string>
+
+    <string name="ao_auto_plowing">Auto Plowing</string>
+    <string name="ao_auto_sowing">Auto Sowing</string>
+    <string name="ao_auto_watering">Auto Watering</string>
+    <string name="ao_auto_spraying">Auto Spraying</string>
+    <string name="ao_auto_harvesting">Auto Harvesting</string>
+    <string name="ao_not_supported">Not supported yet</string>
+    <string name="ao_enabled">Enabled</string>
+    <string name="ao_disabled">Disabled</string>
+
+    <string name="tm_pending">Pending Tasks</string>
+    <string name="tm_active">Active Task</string>
+    <string name="tm_completed">Completed Tasks</string>
+    <string name="tm_failed">Failed Tasks</string>
+    <string name="tm_priority">Task Priority</string>
+    <string name="tm_none">No tasks</string>
+
+    <string name="ai_vision_engine">Vision Engine</string>
+    <string name="ai_decision_engine">Decision Engine</string>
+    <string name="ai_world_state">World State</string>
+    <string name="ai_task_planner">Task Planner</string>
+    <string name="ai_learning">Learning / Adaptation</string>
+    <string name="ai_not_available">Not available</string>
+
+    <string name="diag_fps">FPS</string>
+    <string name="diag_processing_time">Processing Time (ms)</string>
+    <string name="diag_memory">Memory Usage</string>
+    <string name="diag_frame_status">Frame Processing</string>
+    <string name="diag_last_error">Last Error</string>
+    <string name="diag_module_health">Module Health</string>
+    <string name="diag_no_error">No errors</string>
+
+    <string name="btn_start_autonomous">START AUTONOMOUS</string>
+    <string name="btn_pause">PAUSE</string>
+    <string name="btn_resume">RESUME</string>
+    <string name="btn_emergency_stop">EMERGENCY STOP</string>
+    <string name="btn_screen_capture">SCREEN CAPTURE</string>
+    <string name="btn_scan_field">SCAN FIELD</string>
+    <string name="btn_auto_farm">AUTO FARM</string>
+    <string name="btn_manual_control">MANUAL CONTROL</string>
+    <string name="btn_task_manager">TASK MANAGER</string>
+    <string name="btn_decision_history">DECISION HISTORY</string>
+    <string name="btn_settings">SETTINGS</string>
+    <string name="btn_diagnostics">DIAGNOSTICS</string>
+
+    <string name="msg_capture_started">Screen capture started</string>
+    <string name="msg_capture_stopped">Screen capture stopped</string>
+    <string name="msg_capture_failed">Screen capture failed - check permissions</string>
+    <string name="msg_capture_not_authorized">Screen capture not authorized</string>
+    <string name="msg_agent_running">Agent running - observing fields</string>
+    <string name="msg_agent_paused">Agent paused - capture still active</string>
+    <string name="msg_agent_resumed">Agent resumed</string>
+    <string name="msg_agent_stopped">Agent stopped</string>
+    <string name="msg_emergency">All control stopped - emergency halt</string>
+    <string name="msg_scan_done">Field scan complete</string>
+    <string name="msg_auto_farm_requires">Auto Farm requires active capture and vision</string>
+    <string name="msg_auto_farm_on">Auto Farm enabled</string>
+    <string name="msg_manual_on">Manual control enabled</string>
+    <string name="msg_no_decisions">No decisions yet.</string>
+    <string name="msg_no_tasks">No tasks</string>
+
+    <!-- Overlay button labels -->
+    <string name="overlay_title">RIO Agent MOD</string>
+    <string name="overlay_notification_title">RIO Agent Overlay</string>
+    <string name="overlay_notification_text">Agent running</string>
+    <string name="btn_start_ai">START AI</string>
+    <string name="btn_pause_ai">PAUSE AI</string>
+    <string name="btn_resume_ai">RESUME AI</string>
+    <string name="overlay_btn_emergency_stop">EMERGENCY STOP</string>
+    <string name="overlay_btn_auto_farm">AUTO FARM</string>
+    <string name="overlay_btn_scan_field">SCAN FIELD</string>
+    <string name="btn_vision">VISION</string>
+    <string name="btn_current_task">CURRENT TASK</string>
+    <string name="btn_task_list">TASK LIST</string>
+    <string name="btn_fps">FPS</string>
+    <string name="btn_minimize">MINIMIZE</string>
+    <string name="btn_close_overlay">CLOSE</string>
+    <string name="label_control">CONTROL</string>
+    <string name="label_auto_farm">AUTO FARM</string>
+    <string name="label_vision">VISION &amp; TASKS</string>
+    <string name="label_status">STATUS</string>
+    <string name="overlay_channel_name">RIO Agent Overlay</string>
+</resources>

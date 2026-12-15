@@ -1,0 +1,21 @@
+buildscript {
+    ext {
+        kotlinVersion = "1.9.22"
+        agpVersion = "8.2.0"
+        compileSdk = 34
+        targetSdk = 34
+        minSdk = 24
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath "com.android.tools.build:gradle:$agpVersion"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
+    }
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

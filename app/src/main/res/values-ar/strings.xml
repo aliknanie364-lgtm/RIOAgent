@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">وكيل RIO</string>
+    <string name="title_app">وكيل RIO</string>
+    <string name="subtitle_app">ذكاء زراعي مستقل</string>
+    <string name="btn_language">اللغة</string>
+
+    <string name="status_agent">الوكيل</string>
+    <string name="status_vision">الرؤية</string>
+    <string name="status_controller">التحكم</string>
+    <string name="status_fps">إطار/ث</string>
+    <string name="status_ready">جاهز</string>
+    <string name="status_running">قيد التشغيل</string>
+    <string name="status_paused">متوقف مؤقتاً</string>
+    <string name="status_stopped">متوقف</string>
+    <string name="status_emergency">إيقاف طارئ</string>
+    <string name="status_idle">خامل</string>
+    <string name="status_off">إيقاف</string>
+    <string name="status_on">تشغيل</string>
+    <string name="status_manual">يدوي</string>
+    <string name="status_auto">تلقائي</string>
+
+    <string name="tab_dashboard">لوحة التحكم</string>
+    <string name="tab_field_intel">ذكاء الحقل</string>
+    <string name="tab_autonomous">العمليات المستقلة</string>
+    <string name="tab_tasks">مدير المهام</string>
+    <string name="tab_ai">ذكاء AI</string>
+    <string name="tab_diagnostics">التشخيص</string>
+
+    <string name="label_agent_status">حالة الوكيل</string>
+    <string name="label_vision_status">حالة الرؤية</string>
+    <string name="label_controller_status">حالة التحكم</string>
+    <string name="label_current_fps">إطارات/ثانية</string>
+    <string name="label_detected_objects">الكائنات المكتشفة</string>
+    <string name="label_current_task">المهمة الحالية</string>
+    <string name="label_task_progress">تقدم المهمة</string>
+    <string name="label_last_decision">آخر قرار</string>
+
+    <string name="fi_fields">الحقول المكتشفة</string>
+    <string name="fi_soil">حالة التربة</string>
+    <string name="fi_crops">المحاصيل المكتشفة</string>
+    <string name="fi_equipment">المعدات / المركبات</string>
+    <string name="fi_activity">النشاط الزراعي</string>
+    <string name="fi_none">لم يتم اكتشاف شيء</string>
+
+    <string name="ao_auto_plowing">حرث تلقائي</string>
+    <string name="ao_auto_sowing">بذر تلقائي</string>
+    <string name="ao_auto_watering">ري تلقائي</string>
+    <string name="ao_auto_spraying">رش تلقائي</string>
+    <string name="ao_auto_harvesting">حصاد تلقائي</string>
+    <string name="ao_not_supported">غير مدعوم بعد</string>
+    <string name="ao_enabled">مفعل</string>
+    <string name="ao_disabled">معطل</string>
+
+    <string name="tm_pending">المهام المعلقة</string>
+    <string name="tm_active">المهمة النشطة</string>
+    <string name="tm_completed">المهام المكتملة</string>
+    <string name="tm_failed">المهام الفاشلة</string>
+    <string name="tm_priority">أولوية المهمة</string>
+    <string name="tm_none">لا توجد مهام</string>
+
+    <string name="ai_vision_engine">محرك الرؤية</string>
+    <string name="ai_decision_engine">محرك القرار</string>
+    <string name="ai_world_state">حالة العالم</string>
+    <string name="ai_task_planner">مخطط المهام</string>
+    <string name="ai_learning">التعلم / التكيف</string>
+    <string name="ai_not_available">غير متاح</string>
+
+    <string name="diag_fps">إطارات/ثانية</string>
+    <string name="diag_processing_time">وقت المعالجة (مللي ثانية)</string>
+    <string name="diag_memory">استخدام الذاكرة</string>
+    <string name="diag_frame_status">معالجة الإطار</string>
+    <string name="diag_last_error">آخر خطأ</string>
+    <string name="diag_module_health">صحة الوحدات</string>
+    <string name="diag_no_error">لا أخطاء</string>
+
+    <string name="btn_start_autonomous">بدء المستقل</string>
+    <string name="btn_pause">إيقاف مؤقت</string>
+    <string name="btn_resume">استئناف</string>
+    <string name="btn_emergency_stop">إيقاف طارئ</string>
+    <string name="btn_screen_capture">التقاط الشاشة</string>
+    <string name="btn_scan_field">مسح الحقل</string>
+    <string name="btn_auto_farm">زراعة تلقائية</string>
+    <string name="btn_manual_control">تحكم يدوي</string>
+    <string name="btn_task_manager">مدير المهام</string>
+    <string name="btn_decision_history">سجل القرارات</string>
+    <string name="btn_settings">الإعدادات</string>
+    <string name="btn_diagnostics">التشخيص</string>
+
+    <string name="msg_capture_started">بدأ التقاط الشاشة</string>
+    <string name="msg_capture_stopped">توقف التقاط الشاشة</string>
+    <string name="msg_capture_failed">فشل التقاط الشاشة - تحقق من الصلاحيات</string>
+    <string name="msg_capture_not_authorized">لم يتم تفويض التقاط الشاشة</string>
+    <string name="msg_agent_running">الوكيل يعمل - مراقبة الحقول</string>
+    <string name="msg_agent_paused">الوكيل متوقف مؤقتاً - التقاط نشط</string>
+    <string name="msg_agent_resumed">استئناف الوكيل</string>
+    <string name="msg_agent_stopped">الوكيل متوقف</string>
+    <string name="msg_emergency">تم إيقاف جميع التحكم - توقف طارئ</string>
+    <string name="msg_scan_done">اكتمل مسح الحقل</string>
+    <string name="msg_auto_farm_requires">الزراعة التلقائية تتطلب التقاطاً ورؤية نشطين</string>
+    <string name="msg_auto_farm_on">تم تفعيل الزراعة التلقائية</string>
+    <string name="msg_manual_on">تم تفعيل التحكم اليدوي</string>
+    <string name="msg_no_decisions">لا توجد قرارات بعد.</string>
+    <string name="msg_no_tasks">لا توجد مهام</string>
+</resources>

@@ -1,0 +1,9 @@
+{
+  "name": "RIO_AGENT",
+  "templateId": "empty",
+  "agent": {
+    "profile": "heavy",
+    "planApproval": true,
+    "askUser": true
+  }
+}
